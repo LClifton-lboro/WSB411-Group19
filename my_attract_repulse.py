@@ -208,7 +208,7 @@ class myattractrepulse(Node):
         Attractive force:
 
         Repulsive force:
-            
+
         Resultant force:
             Fc = Fa + nu*Fr
         """
@@ -253,7 +253,8 @@ class myattractrepulse(Node):
                 self.cmd_vel_pub.publish(twist_msg)
                 # Process callbacks to update position from odometry
                 rclpy.spin_once(self, timeout_sec=0.1)
-            
+
+            #Needs changed to implement attractive repulsive force method
             elif self.front_min is not None and self.front_min < threshold: # obstacle in front
                 end_time = self.get_clock().now() + Duration(seconds=2)
                 while self.get_clock().now() < end_time:
