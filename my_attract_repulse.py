@@ -31,7 +31,7 @@ def normalize_angle(angle):
     return (angle + np.pi) % (2.0 * np.pi) - np.pi
 
 
-#change to new method ie myattractrepulse()
+
 class myattractrepulse(Node): 
     def __init__(self):
         super().__init__('my_attract_repulse')
@@ -199,6 +199,18 @@ class myattractrepulse(Node):
         Parameters:
             x_target, y_target: Target position
             kp_linear, kp_rotation: P control
+
+        magnitude of repulsive force:
+
+            0 if distance>threshold
+            (1/distance - 1/threshold)^2 if distance<threshold
+        
+        Attractive force:
+
+        Repulsive force:
+            
+        Resultant force:
+            Fc = Fa + nu*Fr
         """
         twist_msg = TwistStamped()
         twist_msg.header.stamp = self.get_clock().now().to_msg()
