@@ -32,9 +32,9 @@ def normalize_angle(angle):
 
 
 #change to new method ie myattractrepulse()
-class MyLidarControl(Node): 
+class myattractrepulse(Node): 
     def __init__(self):
-        super().__init__('my_lidar_control')
+        super().__init__('my_attract_repulse')
 
         # Define a QoS profile with BEST_EFFORT reliability
         # QoS (Quality of Service) settings control how messages are delivered
@@ -287,14 +287,14 @@ class MyLidarControl(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    my_lidar_control = MyLidarControl()
+    my_attract_repulse = myattractrepulse()
 
     try:
-        # Example movement: Go to x = 10.0, y = 1.0
-        my_lidar_control.go_to(10.0, 1.0)
+        # Example movement: Go to x = 8.0, y = 1.0 to match coursework requirements
+        my_attract_repulse.go_to(8.0, 1.0)
 
     finally:
-        my_lidar_control.destroy_node()
+        my_attract_repulse.destroy_node()
         rclpy.shutdown()
 
 if __name__ == '__main__':
