@@ -30,7 +30,9 @@ def normalize_angle(angle):
     # This ensures the result is always in [-π, π)
     return (angle + np.pi) % (2.0 * np.pi) - np.pi
 
-class MyLidarControl(Node):
+
+#change to new method ie myattractrepulse()
+class MyLidarControl(Node): 
     def __init__(self):
         super().__init__('my_lidar_control')
 
@@ -98,7 +100,8 @@ class MyLidarControl(Node):
         # Extract the yaw (rotation around Z-axis) from the quaternion
         # Quaternions are used to represent 3D rotations, but we only need the yaw angle
         self.yaw = self.get_yaw_from_quaternion(msg.pose.pose.orientation)
-        
+
+    #will need to update this function
     def callback_scan(self, data):
         """
           -  Front sector: -15° to +15°     ( -0.26 rad to +0.26 rad )
@@ -184,7 +187,8 @@ class MyLidarControl(Node):
         yaw = math.atan2(2.0*(quaternion.w*quaternion.z + quaternion.x*quaternion.y), 1.0 - 2.0*(quaternion.y*quaternion.y + quaternion.z*quaternion.z))
         
         return yaw
-        
+
+    #modify function to impliment attractiverepulsive force method
     def go_to(self, x_target, y_target, kp_linear = 1, kp_rotation = 1):
         """
         Use P control.
