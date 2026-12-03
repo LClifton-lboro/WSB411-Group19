@@ -121,6 +121,10 @@ class myattractrepulse(Node):
         front_min = data.range_max
         right_min = data.range_max
         left_min  = data.range_max
+        #Initialize angles of closest obstacles to None
+        angle_f = None
+        angle_r = None
+        angle_l = None
 
         # Iterate through each distance reading and calculate shifted angle
         angle = data.angle_min
