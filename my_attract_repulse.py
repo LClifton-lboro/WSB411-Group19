@@ -225,7 +225,8 @@ class myattractrepulse(Node):
         while np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2) > 0.1: # 0.1 error tolerance
         
             threshold = 1.0 # minimum distance to obstacle
-            
+            nu = 1.0 # repulsive force weight
+
             # Rotate first
             target_angle = math.atan2((y_target - self.y),( x_target - self.x))
             while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
@@ -243,8 +244,6 @@ class myattractrepulse(Node):
                 rclpy.spin_once(self, timeout_sec=0.1)
             
             if self.front_min is not None and self.front_min > threshold: # no obstacle
-                #Magnitude of repulsive force
-                magFr = (1/self.front_min - 1/threshold)**2
                 error_linear = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
                 twist_msg.twist.linear.x = kp_linear*error_linear # move towards target
                 twist_msg.twist.linear.y = 0.0
@@ -259,6 +258,18 @@ class myattractrepulse(Node):
 
             #Needs changed to implement attractive repulsive force method
             elif self.front_min is not None and self.front_min < threshold: # obstacle in front
+                #Magnitude of repulsive force
+                magFr = (1/self.front_min - 1/threshold)**2
+                #magnitude of attractive force
+                magFa = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
+                #Resultant force
+                magFc = magFa + nu*magFr
+                #Direction of attractive force
+                dirFa = math.atan2((y_target - self.y),( x_target - self.x))
+                #Direction of resultant force
+                
+                
+
                 end_time = self.get_clock().now() + Duration(seconds=2)
                 while self.get_clock().now() < end_time:
                     twist_msg.twist.linear.x = 0.0
