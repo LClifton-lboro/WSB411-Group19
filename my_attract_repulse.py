@@ -258,8 +258,19 @@ class myattractrepulse(Node):
 
             #Needs changed to implement attractive repulsive force method
             elif self.front_min is not None and self.front_min < threshold: # obstacle in front
-                #Magnitude of repulsive force
-                magFr = (1/self.front_min - 1/threshold)**2
+                if self.front_min<self.right_min and self.front_min<self.left_min:
+
+                    #Magnitude of repulsive force
+                    magFr = (1/self.front_min - 1/threshold)**2
+
+                elif self.right_min<self.front_min and self.right_min<self.left_min:
+                    #Magnitude of repulsive force
+                    magFr = (1/self.right_min - 1/threshold)**2
+
+                elif self.left_min<self.front_min and self.left_min<self.right_min:
+                    #Magnitude of repulsive force
+                    magFr = (1/self.left_min - 1/threshold)**2
+                    
                 #magnitude of attractive force
                 magFa = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
                 #Resultant force
