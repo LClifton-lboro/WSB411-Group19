@@ -289,25 +289,26 @@ class myattractrepulse(Node):
                 #Direction of attractive force
                 dirFa = math.atan2((y_target - self.y),( x_target - self.x))
                 #Direction of repulsive force
-                dirFr = -angle_of_closest_obstacle  # Repulsive force is in the opposite direction of the obstacle
+                if angle_of_closest_obstacle >0:
+                    dirFr = angle_of_closest_obstacle- math.pi  # Repulsive force is in the opposite direction of the obstacle
+                elif angle_of_closest_obstacle <0:
+                    dirFr = angle_of_closest_obstacle + math.pi  # Repulsive force is in the opposite direction of the obstacle
+                #temporary target
+                x_temp = self.x + magFc*math.cos(dirFa + dirFr)
+                y_temp = self.y + magFc*math.sin(dirFa + dirFr)
+                #temporary target angle
+                target_angle = math.atan2((y_temp - self.y),( x_temp - self.x))
                 
-                
-
-                end_time = self.get_clock().now() + Duration(seconds=2)
-                while self.get_clock().now() < end_time:
+                #Move robot
+                while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
                     twist_msg.twist.linear.x = 0.0
                     twist_msg.twist.linear.y = 0.0
                     twist_msg.twist.linear.z = 0.0
                     twist_msg.twist.angular.x = 0.0
                     twist_msg.twist.angular.y = 0.0
-                    twist_msg.twist.angular.z = 0.5 # rotate away from obstacle
-                    # Publish the velocity command
-                    self.cmd_vel_pub.publish(twist_msg)
-                    # Process callbacks to update position from odometry
-                    rclpy.spin_once(self, timeout_sec=0.1)
-                
-                end_time = self.get_clock().now() + Duration(seconds=2)
-                while self.get_clock().now() < end_time:
+                    twist_msg.twist.angular.z = target_angle
+
+                while target_angle - self.yaw > 0.01: # 0.01 error tolerance (less than 1 degree)
                     twist_msg.twist.linear.x = 0.5 # move forward
                     twist_msg.twist.linear.y = 0.0
                     twist_msg.twist.linear.z = 0.0
@@ -318,6 +319,32 @@ class myattractrepulse(Node):
                     self.cmd_vel_pub.publish(twist_msg)
                     # Process callbacks to update position from odometry
                     rclpy.spin_once(self, timeout_sec=0.1)
+
+                # end_time = self.get_clock().now() + Duration(seconds=2)
+                # while self.get_clock().now() < end_time:
+                #     twist_msg.twist.linear.x = 0.0
+                #     twist_msg.twist.linear.y = 0.0
+                #     twist_msg.twist.linear.z = 0.0
+                #     twist_msg.twist.angular.x = 0.0
+                #     twist_msg.twist.angular.y = 0.0
+                #     twist_msg.twist.angular.z = 0.5 # rotate away from obstacle
+                #     # Publish the velocity command
+                #     self.cmd_vel_pub.publish(twist_msg)
+                #     # Process callbacks to update position from odometry
+                #     rclpy.spin_once(self, timeout_sec=0.1)
+                
+                # end_time = self.get_clock().now() + Duration(seconds=2)
+                # while self.get_clock().now() < end_time:
+                #     twist_msg.twist.linear.x = 0.5 # move forward
+                #     twist_msg.twist.linear.y = 0.0
+                #     twist_msg.twist.linear.z = 0.0
+                #     twist_msg.twist.angular.x = 0.0
+                #     twist_msg.twist.angular.y = 0.0
+                #     twist_msg.twist.angular.z = 0.0
+                #     # Publish the velocity command
+                #     self.cmd_vel_pub.publish(twist_msg)
+                #     # Process callbacks to update position from odometry
+                #     rclpy.spin_once(self, timeout_sec=0.1)
 
         # Stop when we've reached the target distance
         self.stop()
