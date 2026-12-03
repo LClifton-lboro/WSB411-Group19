@@ -143,14 +143,17 @@ class myattractrepulse(Node):
                 # Front sector
                 if r < front_min:
                     front_min = r
+                    angle_f = shifted_angle  # Save the angle of the closest front obstacle
             elif right_min_angle <= shifted_angle < right_max_angle:
                 # Right sector
                 if r < right_min:
                     right_min = r
+                    angle_r = shifted_angle  # Save the angle of the closest right obstacle
             elif left_min_angle < shifted_angle <= left_max_angle:
                 # Left sector
                 if r < left_min:
                     left_min = r
+                    angle_l = shifted_angle  # Save the angle of the closest left obstacle
 
             angle += data.angle_increment
 
@@ -158,6 +161,10 @@ class myattractrepulse(Node):
         self.front_min = front_min
         self.right_min = right_min
         self.left_min  = left_min
+        #save angles of closest obstacles for potential use in force calculations
+        self.angle_f = angle_f
+        self.angle_r = angle_r
+        self.angle_l = angle_l
 
         ## Debug log
         #self.get_logger().info(
@@ -262,22 +269,27 @@ class myattractrepulse(Node):
 
                     #Magnitude of repulsive force
                     magFr = (1/self.front_min - 1/threshold)**2
+                    angle_of_closest_obstacle = self.angle_f  # Use the angle of the closest front obstacle
 
                 elif self.right_min<self.front_min and self.right_min<self.left_min:
                     #Magnitude of repulsive force
                     magFr = (1/self.right_min - 1/threshold)**2
+                    angle_of_closest_obstacle = self.angle_r  # Use the angle of the closest right obstacle
 
                 elif self.left_min<self.front_min and self.left_min<self.right_min:
                     #Magnitude of repulsive force
                     magFr = (1/self.left_min - 1/threshold)**2
-                    
+                    angle_of_closest_obstacle = self.angle_l  # Use the angle of the closest left obstacle
+
+
                 #magnitude of attractive force
                 magFa = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
                 #Resultant force
                 magFc = magFa + nu*magFr
                 #Direction of attractive force
                 dirFa = math.atan2((y_target - self.y),( x_target - self.x))
-                #Direction of resultant force
+                #Direction of repulsive force
+                dirFr = -angle_of_closest_obstacle  # Repulsive force is in the opposite direction of the obstacle
                 
                 
 
