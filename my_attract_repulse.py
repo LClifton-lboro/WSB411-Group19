@@ -324,31 +324,6 @@ class myattractrepulse(Node):
                     # Process callbacks to update position from odometry
                     rclpy.spin_once(self, timeout_sec=0.1)
 
-                # end_time = self.get_clock().now() + Duration(seconds=2)
-                # while self.get_clock().now() < end_time:
-                #     twist_msg.twist.linear.x = 0.0
-                #     twist_msg.twist.linear.y = 0.0
-                #     twist_msg.twist.linear.z = 0.0
-                #     twist_msg.twist.angular.x = 0.0
-                #     twist_msg.twist.angular.y = 0.0
-                #     twist_msg.twist.angular.z = 0.5 # rotate away from obstacle
-                #     # Publish the velocity command
-                #     self.cmd_vel_pub.publish(twist_msg)
-                #     # Process callbacks to update position from odometry
-                #     rclpy.spin_once(self, timeout_sec=0.1)
-                
-                # end_time = self.get_clock().now() + Duration(seconds=2)
-                # while self.get_clock().now() < end_time:
-                #     twist_msg.twist.linear.x = 0.5 # move forward
-                #     twist_msg.twist.linear.y = 0.0
-                #     twist_msg.twist.linear.z = 0.0
-                #     twist_msg.twist.angular.x = 0.0
-                #     twist_msg.twist.angular.y = 0.0
-                #     twist_msg.twist.angular.z = 0.0
-                #     # Publish the velocity command
-                #     self.cmd_vel_pub.publish(twist_msg)
-                #     # Process callbacks to update position from odometry
-                #     rclpy.spin_once(self, timeout_sec=0.1)
 
         # Stop when we've reached the target distance
         self.stop()
