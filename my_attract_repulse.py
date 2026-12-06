@@ -170,10 +170,10 @@ class myattractrepulse(Node):
         self.angle_r = angle_r
         self.angle_l = angle_l
 
-        ## Debug log
-        #self.get_logger().info(
+        # # Debug log
+        # self.get_logger().info(
         #    f"Front: {front_min:.2f} m, Right: {right_min:.2f} m, Left: {left_min:.2f} m“
-        #)
+        # )
         
     def get_yaw_from_quaternion(self, quaternion):
         """
@@ -236,10 +236,10 @@ class myattractrepulse(Node):
         while np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2) > 0.1: # 0.1 error tolerance
         
             threshold = 1.0 # minimum distance to obstacle
-            nu = 1.0 # repulsive force weight
+            nu = 3.0 # repulsive force weight
 
             # Rotate first
-            target_angle = math.atan2((y_target - self.y),( x_target - self.x))
+            target_angle = normalize_angle(math.atan2((y_target - self.y),( x_target - self.x)))
             while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
                 #m,agnitude of repulsive force
                 error_rotation = target_angle - self.yaw
@@ -269,50 +269,61 @@ class myattractrepulse(Node):
 
             #Needs changed to implement attractive repulsive force method
             elif self.front_min is not None and self.front_min < threshold: # obstacle in front
-                if self.front_min<self.right_min and self.front_min<self.left_min:
+                # Find the closest obstacle
+                obstacles = [
+                    (self.front_min, self.angle_f),
+                    (self.right_min, self.angle_r),
+                    (self.left_min, self.angle_l)
+                ]
 
-                    #Magnitude of repulsive force
-                    magFr = (1/self.front_min - 1/threshold)**2
-                    angle_of_closest_obstacle = self.angle_f  # Use the angle of the closest front obstacle
+                closest_distance, angle_of_closest_obstacle = min(
+                    obstacles, key=lambda obstacle: obstacle[0]
+                )
 
-                elif self.right_min<self.front_min and self.right_min<self.left_min:
-                    #Magnitude of repulsive force
-                    magFr = (1/self.right_min - 1/threshold)**2
-                    angle_of_closest_obstacle = self.angle_r  # Use the angle of the closest right obstacle
-
-                elif self.left_min<self.front_min and self.left_min<self.right_min:
-                    #Magnitude of repulsive force
-                    magFr = (1/self.left_min - 1/threshold)**2
-                    angle_of_closest_obstacle = self.angle_l  # Use the angle of the closest left obstacle
+                # Calculate repulsive force
+                magFr = (1/closest_distance - 1/threshold)**2
 
 
                 #magnitude of attractive force
                 magFa = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
-                #Resultant force
-                magFc = magFa + nu*magFr
+                
+                
                 #Direction of attractive force
                 dirFa = math.atan2((y_target - self.y),( x_target - self.x))
+                
                 #Direction of repulsive force
-                if angle_of_closest_obstacle >0:
-                    dirFr = angle_of_closest_obstacle- math.pi  # Repulsive force is in the opposite direction of the obstacle
-                elif angle_of_closest_obstacle <0:
-                    dirFr = angle_of_closest_obstacle + math.pi  # Repulsive force is in the opposite direction of the obstacle
+                dirFr = normalize_angle(self.yaw + angle_of_closest_obstacle + math.pi)
+
+                # Attractive force components
+                Fa_x = magFa * math.cos(dirFa)
+                Fa_y = magFa * math.sin(dirFa)
+
+                # Repulsive force components
+                Fr_x = magFr * math.cos(dirFr)
+                Fr_y = magFr * math.sin(dirFr)
+
+                # Resultant force components
+                Fc_x = Fa_x + nu * Fr_x
+                Fc_y = Fa_y + nu * Fr_y
+
+                # Resultant magnitude
+                magFc = math.sqrt(Fc_x**2 + Fc_y**2)
+
+                # Resultant direction
+                dirFc = math.atan2(Fc_y, Fc_x)
+                
                 #temporary target
-                x_temp = self.x + magFc*math.cos(dirFa + dirFr)
-                y_temp = self.y + magFc*math.sin(dirFa + dirFr)
+
+                x_temp = self.x + magFc * math.cos(dirFc)
+                y_temp = self.y + magFc * math.sin(dirFc)
                 #temporary target angle
                 target_angle = math.atan2((y_temp - self.y),( x_temp - self.x))
+
                 
                 #Move robot
-                while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
-                    twist_msg.twist.linear.x = 0.0
-                    twist_msg.twist.linear.y = 0.0
-                    twist_msg.twist.linear.z = 0.0
-                    twist_msg.twist.angular.x = 0.0
-                    twist_msg.twist.angular.y = 0.0
-                    twist_msg.twist.angular.z = target_angle
+                error_rotation = normalize_angle(target_angle - self.yaw)
 
-                while target_angle - self.yaw > 0.01: # 0.01 error tolerance (less than 1 degree)
+                if abs(error_rotation) < 0.01: # 0.01 error tolerance (less than 1 degree)
                     twist_msg.twist.linear.x = 0.5 # move forward
                     twist_msg.twist.linear.y = 0.0
                     twist_msg.twist.linear.z = 0.0
@@ -324,6 +335,31 @@ class myattractrepulse(Node):
                     # Process callbacks to update position from odometry
                     rclpy.spin_once(self, timeout_sec=0.1)
 
+                # end_time = self.get_clock().now() + Duration(seconds=2)
+                # while self.get_clock().now() < end_time:
+                #     twist_msg.twist.linear.x = 0.0
+                #     twist_msg.twist.linear.y = 0.0
+                #     twist_msg.twist.linear.z = 0.0
+                #     twist_msg.twist.angular.x = 0.0
+                #     twist_msg.twist.angular.y = 0.0
+                #     twist_msg.twist.angular.z = 0.5 # rotate away from obstacle
+                #     # Publish the velocity command
+                #     self.cmd_vel_pub.publish(twist_msg)
+                #     # Process callbacks to update position from odometry
+                #     rclpy.spin_once(self, timeout_sec=0.1)
+                
+                # end_time = self.get_clock().now() + Duration(seconds=2)
+                # while self.get_clock().now() < end_time:
+                #     twist_msg.twist.linear.x = 0.5 # move forward
+                #     twist_msg.twist.linear.y = 0.0
+                #     twist_msg.twist.linear.z = 0.0
+                #     twist_msg.twist.angular.x = 0.0
+                #     twist_msg.twist.angular.y = 0.0
+                #     twist_msg.twist.angular.z = 0.0
+                #     # Publish the velocity command
+                #     self.cmd_vel_pub.publish(twist_msg)
+                #     # Process callbacks to update position from odometry
+                #     rclpy.spin_once(self, timeout_sec=0.1)
 
         # Stop when we've reached the target distance
         self.stop()
