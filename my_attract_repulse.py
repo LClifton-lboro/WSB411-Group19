@@ -200,7 +200,7 @@ class myattractrepulse(Node):
         return yaw
 
     #modify function to impliment attractiverepulsive force method
-    def go_to(self, x_target, y_target, kp_linear = 1.0, kp_rotation = 1.0):
+    def go_to(self, x_target, y_target, kp_linear = 1.0, kp_rotation = 1.5):
         """
         Use P control.
         First, rotate to correct angle.
@@ -235,7 +235,7 @@ class myattractrepulse(Node):
         # Go to target
         while np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2) > 0.1: # 0.1 error tolerance
         
-            threshold = 1.0 # minimum distance to obstacle
+            threshold = .6 # minimum distance to obstacle
             nu = 1.0 # repulsive force weight
             min_dist=min(self.front_min,self.right_min,self.left_min)
             
@@ -342,18 +342,6 @@ class myattractrepulse(Node):
                 self.cmd_vel_pub.publish(twist_msg)
                 # Process callbacks to update position from odometry
                 rclpy.spin_once(self, timeout_sec=0.1)
-
-                # while target_angle - self.yaw > 0.01: # 0.01 error tolerance (less than 1 degree)
-                #     twist_msg.twist.linear.x = 0.5 # move forward
-                #     twist_msg.twist.linear.y = 0.0
-                #     twist_msg.twist.linear.z = 0.0
-                #     twist_msg.twist.angular.x = 0.0
-                #     twist_msg.twist.angular.y = 0.0
-                #     twist_msg.twist.angular.z = 0.0
-                #     # Publish the velocity command
-                #     self.cmd_vel_pub.publish(twist_msg)
-                #     # Process callbacks to update position from odometry
-                #     rclpy.spin_once(self, timeout_sec=0.1)
 
 
         # Stop when we've reached the target distance
