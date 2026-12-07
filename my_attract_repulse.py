@@ -76,9 +76,9 @@ class myattractrepulse(Node):
         self.scan_sub = self.create_subscription(LaserScan, 'scan', self.callback_scan, qos_profile)
 
         # Initialize minimum distance variables for each sector
-        self.front_min = None
-        self.right_min = None
-        self.left_min = None
+        self.front_min = 10
+        self.right_min = 10
+        self.left_min = 10
         
 
     def callback_odom(self, msg):
@@ -231,47 +231,48 @@ class myattractrepulse(Node):
         x0 = self.x
         y0 = self.y
         yaw0 = self.yaw
-
+        min_dist = 10
         # Go to target
         while np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2) > 0.1: # 0.1 error tolerance
         
             threshold = 1.0 # minimum distance to obstacle
             nu = 1.0 # repulsive force weight
-
-            target_angle = math.atan2((y_target - self.y),( x_target - self.x))
-            while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
-                # Rotate first
-                target_angle = math.atan2((y_target - self.y),( x_target - self.x))
-                #while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
-                #m,agnitude of repulsive force
-                error_rotation = target_angle - self.yaw
-                twist_msg.twist.linear.x = 0.0
-                twist_msg.twist.linear.y = 0.0
-                twist_msg.twist.linear.z = 0.0
-                twist_msg.twist.angular.x = 0.0
-                twist_msg.twist.angular.y = 0.0
-                twist_msg.twist.angular.z = kp_rotation*error_rotation #negative is clockwise
-                # Publish the velocity command
-                self.cmd_vel_pub.publish(twist_msg)
-                # Process callbacks to update position from odometry
-                rclpy.spin_once(self, timeout_sec=0.1)
+            min_dist=min(self.front_min,self.right_min,self.left_min)
             
-            if self.front_min is not None and self.front_min > threshold: # no obstacle
-                error_linear = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
-                twist_msg.twist.linear.x = kp_linear*error_linear # move towards target
-                twist_msg.twist.linear.y = 0.0
-                twist_msg.twist.linear.z = 0.0
-                twist_msg.twist.angular.x = 0.0
-                twist_msg.twist.angular.y = 0.0
-                twist_msg.twist.angular.z = 0.0
-                # Publish the velocity command
-                self.cmd_vel_pub.publish(twist_msg)
-                # Process callbacks to update position from odometry
-                rclpy.spin_once(self, timeout_sec=0.1)
+            target_angle = math.atan2((y_target - self.y),( x_target - self.x))
+            #while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
+            if min_dist >= threshold:
+                # Rotate first
+                if abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
+                    error_rotation = target_angle - self.yaw
+                    twist_msg.twist.linear.x = 0.0
+                    twist_msg.twist.linear.y = 0.0
+                    twist_msg.twist.linear.z = 0.0
+                    twist_msg.twist.angular.x = 0.0
+                    twist_msg.twist.angular.y = 0.0
+                    twist_msg.twist.angular.z = kp_rotation*error_rotation #negative is clockwise
+                    # Publish the velocity command
+                    self.cmd_vel_pub.publish(twist_msg)
+                    # Process callbacks to update position from odometry
+                    rclpy.spin_once(self, timeout_sec=0.1)
+            
+            #if self.front_min is not None and self.front_min > threshold: # no obstacle
+                else:
+                    error_linear = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
+                    twist_msg.twist.linear.x = kp_linear*error_linear # move towards target
+                    twist_msg.twist.linear.y = 0.0
+                    twist_msg.twist.linear.z = 0.0
+                    twist_msg.twist.angular.x = 0.0
+                    twist_msg.twist.angular.y = 0.0
+                    twist_msg.twist.angular.z = 0.0
+                    # Publish the velocity command
+                    self.cmd_vel_pub.publish(twist_msg)
+                    # Process callbacks to update position from odometry
+                    rclpy.spin_once(self, timeout_sec=0.1)
 
             #Needs changed to implement attractive repulsive force method
-            elif self.front_min is not None and self.front_min < threshold: # obstacle in front
-                
+            #elif self.front_min is not None and self.front_min < threshold: # obstacle in front
+            else:    
                 #Magnitude of repulsive force
                 if self.front_min<=self.right_min and self.front_min<=self.left_min:
                     magFr = (1/self.front_min - 1/threshold)**2
