@@ -200,7 +200,7 @@ class myattractrepulse(Node):
         return yaw
 
     #modify function to impliment attractiverepulsive force method
-    def go_to(self, x_target, y_target, kp_linear = 1, kp_rotation = 1):
+    def go_to(self, x_target, y_target, kp_linear = 1.0, kp_rotation = 1.0):
         """
         Use P control.
         First, rotate to correct angle.
@@ -238,9 +238,11 @@ class myattractrepulse(Node):
             threshold = 1.0 # minimum distance to obstacle
             nu = 1.0 # repulsive force weight
 
-            # Rotate first
             target_angle = math.atan2((y_target - self.y),( x_target - self.x))
             while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
+                # Rotate first
+                target_angle = math.atan2((y_target - self.y),( x_target - self.x))
+                #while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
                 #m,agnitude of repulsive force
                 error_rotation = target_angle - self.yaw
                 twist_msg.twist.linear.x = 0.0
@@ -271,7 +273,7 @@ class myattractrepulse(Node):
             elif self.front_min is not None and self.front_min < threshold: # obstacle in front
                 
                 #Magnitude of repulsive force
-                if self.front_min<self.right_min and self.front_min<self.left_min:
+                if self.front_min<=self.right_min and self.front_min<=self.left_min:
                     magFr = (1/self.front_min - 1/threshold)**2
                     angle_of_closest_obstacle = self.angle_f  # Use the angle of the closest front obstacle
                     Fr_x = magFr*nu*math.cos(angle_of_closest_obstacle + math.pi+self.yaw)  
@@ -283,7 +285,7 @@ class myattractrepulse(Node):
                     Fr_x = magFr*nu*math.cos(angle_of_closest_obstacle + math.pi+self.yaw)  
                     Fr_y = magFr*nu*math.sin(angle_of_closest_obstacle + math.pi+self.yaw)
 
-                elif self.left_min<self.front_min and self.left_min<self.right_min:
+                else: #self.left_min<self.front_min and self.left_min<self.right_min:
                     magFr = (1/self.left_min - 1/threshold)**2
                     angle_of_closest_obstacle = self.angle_l  # Use the angle of the closest left obstacle
                     Fr_x = magFr*nu*math.cos(angle_of_closest_obstacle + math.pi+self.yaw)  
