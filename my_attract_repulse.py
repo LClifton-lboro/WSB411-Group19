@@ -231,16 +231,19 @@ class myattractrepulse(Node):
         x0 = self.x
         y0 = self.y
         yaw0 = self.yaw
+        # Set a minimum distance to avoid division by zero in force calculations
         min_dist = 10
         # Go to target
         while np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2) > 0.1: # 0.1 error tolerance
         
-            threshold = .6 # minimum distance to obstacle
+            threshold = 0.6 # minimum distance to obstacle
             nu = 1.0 # repulsive force weight
+            #Minimum distance to any point on robot
             min_dist=min(self.front_min,self.right_min,self.left_min)
             
             target_angle = math.atan2((y_target - self.y),( x_target - self.x))
-            #while abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
+
+            #Move towards taget if no obstacle in front
             if min_dist >= threshold:
                 # Rotate first
                 if abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
@@ -256,7 +259,7 @@ class myattractrepulse(Node):
                     # Process callbacks to update position from odometry
                     rclpy.spin_once(self, timeout_sec=0.1)
             
-            #if self.front_min is not None and self.front_min > threshold: # no obstacle
+                # Move forward
                 else:
                     error_linear = np.sqrt((x_target - self.x)**2 + (y_target - self.y)**2)
                     twist_msg.twist.linear.x = kp_linear*error_linear # move towards target
@@ -270,34 +273,28 @@ class myattractrepulse(Node):
                     # Process callbacks to update position from odometry
                     rclpy.spin_once(self, timeout_sec=0.1)
 
-            #Needs changed to implement attractive repulsive force method
-            #elif self.front_min is not None and self.front_min < threshold: # obstacle in front
+            #Attractive repulsive force method
             else:    
-                #Magnitude of repulsive force
+                #Magnitude of repulsive force for closest point of robot to obstacle
                 if self.front_min<=self.right_min and self.front_min<=self.left_min:
                     magFr = (1/self.front_min - 1/threshold)**2
-                    angle_of_closest_obstacle = self.angle_f  # Use the angle of the closest front obstacle
+                    angle_of_closest_obstacle = self.angle_f                    # Use the angle of the closest front obstacle
                     Fr_x = magFr*nu*math.cos(angle_of_closest_obstacle + math.pi+self.yaw)  
                     Fr_y = magFr*nu*math.sin(angle_of_closest_obstacle + math.pi+self.yaw)
 
                 elif self.right_min<self.front_min and self.right_min<self.left_min:
                     magFr = (1/self.right_min - 1/threshold)**2
-                    angle_of_closest_obstacle = self.angle_r  # Use the angle of the closest right obstacle
+                    angle_of_closest_obstacle = self.angle_r                     # Use the angle of the closest right obstacle
                     Fr_x = magFr*nu*math.cos(angle_of_closest_obstacle + math.pi+self.yaw)  
                     Fr_y = magFr*nu*math.sin(angle_of_closest_obstacle + math.pi+self.yaw)
 
-                else: #self.left_min<self.front_min and self.left_min<self.right_min:
+                else: 
                     magFr = (1/self.left_min - 1/threshold)**2
-                    angle_of_closest_obstacle = self.angle_l  # Use the angle of the closest left obstacle
+                    angle_of_closest_obstacle = self.angle_l                     # Use the angle of the closest left obstacle
                     Fr_x = magFr*nu*math.cos(angle_of_closest_obstacle + math.pi+self.yaw)  
                     Fr_y = magFr*nu*math.sin(angle_of_closest_obstacle + math.pi+self.yaw)
 
-                #Direction of repulsive force
-                if angle_of_closest_obstacle >0:
-                    dirFr = angle_of_closest_obstacle- math.pi  # Repulsive force is in the opposite direction of the obstacle
-                elif angle_of_closest_obstacle <0:
-                    dirFr = angle_of_closest_obstacle + math.pi  # Repulsive force is in the opposite direction of the obstacle
-                
+
                 #Components for distance to target
                 d_x = x_target - self.x
                 d_y = y_target - self.y
@@ -308,28 +305,25 @@ class myattractrepulse(Node):
                 Fa_x = d_x/magFa
                 Fa_y = d_y/magFa
 
-                #Direction of attractive force
-                dirFa = math.atan2((y_target - self.y),( x_target - self.x))
-
-                #Resultant force
-                magFc = magFa + nu*magFr
                 #Resultant force vectors
                 Fc_x = Fa_x + Fr_x
                 Fc_y = Fa_y + Fr_y
                  
-                #temporary target position
-                x_temp = self.x + magFc*math.cos(dirFa + dirFr)
-                y_temp = self.y + magFc*math.sin(dirFa + dirFr)
-                
                 #temporary target angle
                 target_angle = math.atan2(Fc_y,Fc_x)
-                
+
+                # Error in rotation to face the target angle
                 error_rotation = normalize_angle(target_angle - self.yaw)
 
+                # Calculate angular velocity using proportional control
                 angular_z = max(-kp_rotation,min(kp_rotation*error_rotation,kp_rotation)) 
 
+                # Calculate linear velocity based on the magnitude of the resultant force
                 linear_scale = np.sqrt(Fc_x**2 + Fc_y**2)*max(0.0,math.cos(error_rotation))
+
+                # Limit linear velocity to a maximum of kp_linear to prevent excessive speed
                 linear_x = max(0.0, min(kp_linear,linear_scale))
+
                 #Move robot
                 # while abs(error_rotation) > 0.01: # 0.01 error tolerance (less than 1 degree)
                 twist_msg.twist.linear.x = linear_x
