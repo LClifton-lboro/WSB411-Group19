@@ -325,7 +325,6 @@ class myattractrepulse(Node):
                 linear_x = max(0.0, min(kp_linear,linear_scale))
 
                 #Move robot
-                # while abs(error_rotation) > 0.01: # 0.01 error tolerance (less than 1 degree)
                 twist_msg.twist.linear.x = linear_x
                 twist_msg.twist.linear.y = 0.0
                 twist_msg.twist.linear.z = 0.0
