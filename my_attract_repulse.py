@@ -352,6 +352,9 @@ class myattractrepulse(Node):
         twist_msg.twist.angular.y = 0.0
         twist_msg.twist.angular.z = 0.0
         self.cmd_vel_pub.publish(twist_msg)
+        self.get_logger().info(
+           f"Reached target position: x={self.x:.2f}, y={self.y:.2f}, yaw={self.yaw:.2f}"
+        )
 
 def main(args=None):
     rclpy.init(args=args)
