@@ -64,6 +64,11 @@ class myattractrepulse(Node):
         self.y = None   # Y position in meters
         self.yaw = None # Orientation angle in radians
 
+        #Distance tracking
+        self.prev_x = self.x
+        self.prev_y = self.y
+        self.total_distance = 0.0  # Total distance traveled by the robot
+
         # Wait for the first odometry message to be received
         # This is important because we need initial position data before we can
         # calculate movements. Without this wait, the control methods would fail
@@ -92,11 +97,25 @@ class myattractrepulse(Node):
         Parameters:
             msg: Odometry message containing pose (position + orientation) information
         """
+        # Extract the X and Y coordinates from the odometry message
+
+        new_x = msg.pose.pose.position.x
+        new_y = msg.pose.pose.position.y
+
+        # Calculate the distance traveled since the last odometry message
+        if self.prev_x is not None and self.prev_y is not None:
+            step_dist = math.hypot(new_x - self.prev_x, new_y - self.prev_y)
+            self.total_distance += step_dist
+
+        # Update previous position for the next callback
+        self.prev_x = new_x
+        self.prev_y = new_y
+
         # Extract the X coordinate from the odometry message
         # The message structure is: msg.pose.pose.position.x
-        self.x = msg.pose.pose.position.x
+        self.x = new_x
         # Extract the Y coordinate
-        self.y = msg.pose.pose.position.y
+        self.y = new_y
         # Extract the yaw (rotation around Z-axis) from the quaternion
         # Quaternions are used to represent 3D rotations, but we only need the yaw angle
         self.yaw = self.get_yaw_from_quaternion(msg.pose.pose.orientation)
@@ -223,6 +242,12 @@ class myattractrepulse(Node):
         Resultant force:
             Fc = Fa + nu*Fr
         """
+        #reset distance and start the timer
+        self.total_distance = 0.0
+        self.prev_x = self.x
+        self.prev_y = self.y
+        start_time = self.get_clock().now()
+
         twist_msg = TwistStamped()
         twist_msg.header.stamp = self.get_clock().now().to_msg()
         twist_msg.header.frame_id = 'odom'
@@ -247,7 +272,7 @@ class myattractrepulse(Node):
             if min_dist >= threshold:
                 # Rotate first
                 if abs(target_angle - self.yaw) > 0.01: # 0.01 error tolerance (less than 1 degree)
-                    error_rotation = target_angle - self.yaw
+                    error_rotation = normalize_angle(target_angle - self.yaw)
                     twist_msg.twist.linear.x = 0.0
                     twist_msg.twist.linear.y = 0.0
                     twist_msg.twist.linear.z = 0.0
@@ -298,6 +323,7 @@ class myattractrepulse(Node):
                 #Components for distance to target
                 d_x = x_target - self.x
                 d_y = y_target - self.y
+
                 #magnitude of attractive force (distance to target)
                 magFa = np.sqrt((d_x)**2 + (d_y)**2)
 
@@ -339,6 +365,12 @@ class myattractrepulse(Node):
 
         # Stop when we've reached the target distance
         self.stop()
+
+        #calculate time taken to reach target
+        elapsed_time = (self.get_clock().now() - start_time).nanoseconds / 1e9  # Convert nanoseconds to seconds
+        self.get_logger().info(
+            f"Time taken to reach target: {elapsed_time:.2f} seconds |"
+            f"Total distance traveled: {self.total_distance:.2f} meters")
     
     def stop(self):
         """Stop the robot by publishing zero velocities."""
